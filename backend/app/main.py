@@ -1,13 +1,16 @@
 """FastAPI application entry point for LLM Sentinel."""
 
 import logging
+from pathlib import Path
 import time
 import uuid
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.demo import router as demo_router
 from app.api.findings import router as findings_router
@@ -101,14 +104,30 @@ def create_app() -> FastAPI:
     app.include_router(reports_router, prefix=settings.api_prefix)
     app.include_router(demo_router, prefix=settings.api_prefix)
 
-    @app.get("/", tags=["Root"], summary="API root metadata")
-    def root() -> dict[str, str]:
-        return {
-            "service": settings.app_name,
-            "version": settings.app_version,
-            "docs": "/docs",
-            "health": "/health",
-        }
+    # Optional single-service SPA static hosting (used on Render)
+    frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if settings.serve_frontend and (frontend_dist / "index.html").is_file():
+        assets_dir = frontend_dist / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str) -> FileResponse:
+            if full_path == "api" or full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="API endpoint not found.")
+            candidate = (frontend_dist / full_path).resolve()
+            if full_path and candidate.is_file() and frontend_dist.resolve() in candidate.parents:
+                return FileResponse(candidate)
+            return FileResponse(frontend_dist / "index.html")
+    else:
+        @app.get("/", tags=["Root"], summary="API root metadata")
+        def root() -> dict[str, str]:
+            return {
+                "service": settings.app_name,
+                "version": settings.app_version,
+                "docs": "/docs",
+                "health": "/health",
+            }
 
     return app
 

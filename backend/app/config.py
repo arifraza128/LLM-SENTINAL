@@ -5,18 +5,10 @@ No secrets or external API keys are hardcoded.
 """
 
 from functools import lru_cache
-import os
 from typing import List
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-def _default_database_url() -> str:
-    # Vercel serverless functions have a read-only root filesystem; /tmp is writable.
-    if os.getenv("VERCEL") == "1":
-        return "sqlite:////tmp/llm_sentinel.db"
-    return "sqlite:///./llm_sentinel.db"
 
 
 class Settings(BaseSettings):
@@ -51,8 +43,11 @@ class Settings(BaseSettings):
         ]
     )
 
-    # Database (SQLite for MVP; /tmp on Vercel serverless; PostgreSQL via SENTINEL_DATABASE_URL)
-    database_url: str = Field(default_factory=_default_database_url)
+    # Database (SQLite for MVP; PostgreSQL supported via SENTINEL_DATABASE_URL)
+    database_url: str = "sqlite:///./llm_sentinel.db"
+
+    # Serve built React SPA from FastAPI (enabled in Render single-service deployment)
+    serve_frontend: bool = False
 
     # Security & execution guardrails
     # By default, only local demonstration targets are permitted to prevent SSRF

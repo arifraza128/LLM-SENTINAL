@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: llm-sentinel
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SENTINEL_ENVIRONMENT
+        value: production
+      - key: SENTINEL_SERVE_FRONTEND
+        value: "true"
+      - key: SENTINEL_ALLOW_EXTERNAL_TARGETS
+        value: "false"
+      - key: SENTINEL_LOG_LEVEL
+        value: INFO
+      - key: SENTINEL_DATABASE_URL
+        value: sqlite:////data/llm_sentinel.db
