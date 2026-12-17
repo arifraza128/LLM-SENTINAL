@@ -1,0 +1,14 @@
+# Trivy configuration for LLM Sentinel local & CI vulnerability scanning
+severity:
+  - CRITICAL
+  - HIGH
+ignore-unfixed: true
+timeout: 5m
+misconfiguration:
+  include-non-failures: false
+scan:
+  skip-dirs:
+    - backend/.venv
+    - frontend/node_modules
+    - frontend/dist
+    - .git

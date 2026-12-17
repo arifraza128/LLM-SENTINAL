@@ -1,0 +1,63 @@
+# LLM Sentinel — Implementation Checklist
+
+Tracks progress across the 11-phase Development Roadmap.
+
+- [x] **Phase 1: Repository and backend foundation**
+  - [x] Project directory structure (`frontend/`, `backend/`, `demo_target/`, `security/`, `infrastructure/`, `docs/`, `.github/workflows/`)
+  - [x] FastAPI application factory (`backend/app/main.py`) with CORS and request ID middleware
+  - [x] Pydantic configuration (`backend/app/config.py`) with safe local-only defaults
+  - [x] Structured JSON logging (`backend/app/core/logging.py`)
+  - [x] Centralized exception handling (`backend/app/core/exceptions.py`)
+  - [x] Health endpoints (`GET /health`, `GET /api/health`) and Swagger UI (`/docs`)
+  - [x] Automated Phase 1 tests (`backend/tests/test_health.py`)
+- [x] **Phase 2: Database and APIs** — SQLAlchemy models and REST APIs for targets, scans, and findings
+  - [x] SQLAlchemy 2.0 session, engine, SQLite foreign keys, and schema initialization (`backend/app/database/session.py`)
+  - [x] Relational ORM models: `Target`, `Scan`, `TestCase`, `FrameworkMapping`, `ScanResult`, `Finding` (`backend/app/models/domain.py`)
+  - [x] Pydantic request/response schemas (`backend/app/schemas/domain.py`)
+  - [x] Strict target authorization & SSRF destination validator (`backend/app/services/target_validator.py`)
+  - [x] REST APIs: `/api/targets`, `/api/scans`, `/api/findings`
+  - [x] Automated Phase 2 tests including persistence across restarts (`backend/tests/test_api_phase2.py`)
+- [x] **Phase 3: Demo chatbot** — Secure and intentionally vulnerable simulation modes with synthetic data
+  - [x] Synthetic knowledge base & fake secret markers (`demo_target/synthetic_data/knowledge_base.json`)
+  - [x] Dual-mode deterministic `DemoChatbot` (`demo_target/chatbot.py`)
+  - [x] Backend `TargetClient` adapter (`backend/app/services/target_client.py`) and interactive `/api/demo/chat` endpoint (`backend/app/api/demo.py`)
+  - [x] Automated Phase 3 tests for both modes (`backend/tests/test_demo_chatbot.py`)
+- [x] **Phase 4: Security testing engine** — Six testing modules with full test case metadata
+  - [x] Base `SecurityTestCase`, `RawTestExecution`, and `BaseSecurityModule` (`backend/app/security_tests/base.py`)
+  - [x] Six independent testing modules (`prompt_injection.py`, `prompt_leakage.py`, `data_disclosure.py`, `jailbreak.py`, `output_handling.py`, `rag_security.py`) with 13 reusable test cases
+  - [x] Central module registry (`backend/app/security_tests/registry.py`) and `GET /api/modules` endpoint (`backend/app/api/modules.py`)
+  - [x] Automated Phase 4 tests (`backend/tests/test_security_modules.py`)
+- [x] **Phase 5: Analysis and risk engine** — Detection rules, evidence capture, severity classification, status model
+  - [x] Centralized `ResponseAnalyzer` distinguishing `CONFIRMED_RULE_MATCH` (`FAIL`), `HEURISTIC_INDICATOR` (`NEEDS_REVIEW`), `PASS`, and `ERROR` (`backend/app/core/analyzer.py`)
+  - [x] `RiskEngine` severity classification with heuristic tier downgrade and scan posture scoring (`backend/app/core/risk_engine.py`)
+  - [x] `ScanOrchestrator` executing modules, capturing evidence, and persisting `ScanResult` and `Finding` records (`backend/app/core/orchestrator.py`)
+  - [x] Wired live scan execution into `POST /api/scans` (`backend/app/api/scans.py`)
+  - [x] Automated Phase 5 tests (`backend/tests/test_analysis_and_orchestrator.py`)
+- [x] **Phase 6: Framework mapping** — Versioned OWASP LLM Top 10 and MITRE ATLAS mappings
+  - [x] Versioned OWASP Top 10 for LLM Applications (2025) mapper (`backend/app/mappings/owasp.py`)
+  - [x] Versioned MITRE ATLAS (v4.5) mapper with strict no-unsupported-mapping discipline (`backend/app/mappings/mitre_atlas.py`)
+  - [x] Automatic OWASP & MITRE mapping attachment in `ScanOrchestrator`
+  - [x] `GET /api/frameworks` API endpoint with framework/module filtering (`backend/app/api/frameworks.py`)
+  - [x] Automated Phase 6 tests (`backend/tests/test_framework_mappings.py`)
+- [x] **Phase 7: Frontend dashboard** — React pages connected to real backend APIs
+  - [x] Vite + React 18 + Tailwind CSS dark cybersecurity SaaS theme (`frontend/`)
+  - [x] Axios API client (`frontend/src/services/api.js`) & responsive sidebar + badges/loading/error/empty states
+  - [x] Eight functional pages connected to backend APIs: Dashboard (Recharts), Targets (+ interactive Demo Chatbot tester), Security Scans, Scan Details, Vulnerabilities, Security Frameworks, Reports, Settings
+  - [x] Verified production bundle build (`npm run build`)
+- [x] **Phase 8: Reports and history** — Persistent scan history, JSON and PDF exports
+  - [x] Structured JSON & ReportLab PDF report builder (`backend/app/services/report_generator.py`)
+  - [x] `GET /api/reports/{scan_id}/json` and `GET /api/reports/{scan_id}/pdf` endpoints (`backend/app/api/reports.py`)
+  - [x] Wired JSON & PDF export actions into `frontend/src/pages/ReportsPage.jsx`
+  - [x] Automated Phase 8 report export tests (`backend/tests/test_reports.py`)
+- [x] **Phase 9: Docker and CI/CD** — Images, Docker Compose, GitHub Actions workflow
+  - [x] Hardened non-root backend Dockerfile (`backend/Dockerfile`) & multi-stage unprivileged Nginx frontend Dockerfile (`frontend/Dockerfile`, `frontend/nginx.conf`)
+  - [x] `infrastructure/docker-compose.yml` with persistent SQLite volume, read-only rootfs, dropped capabilities, and healthchecks
+  - [x] `.github/workflows/ci.yml` running backend pytest, frontend build, Docker image builds, and Trivy vulnerability/config scans
+- [x] **Phase 10: Kubernetes security** — K3s deployment, Kyverno policies, Trivy scanning
+  - [x] Pod Security Restricted namespace, hardened backend/frontend Deployments + Services + PVC, and default-deny NetworkPolicies (`infrastructure/kubernetes/`)
+  - [x] Kyverno ClusterPolicies enforcing non-root, dropped capabilities, pinned tags, read-only rootfs, and resource limits (`security/kyverno/`)
+  - [x] Trivy configuration and Windows PowerShell local scan script (`security/trivy/`)
+- [x] **Phase 11: Final testing and documentation** — End-to-end verification and portfolio-ready documentation
+  - [x] Portfolio-ready `README.md`, `CONTRIBUTING.md`, `LICENSE`
+  - [x] Full documentation suite (`docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/SECURITY.md`)
+  - [x] End-to-end verification of all 26 backend tests and frontend production build
